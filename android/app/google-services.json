@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "645897498200",
+    "project_id": "llavero-emociones",
+    "storage_bucket": "llavero-emociones.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:645897498200:android:04bde14f7287658e40242d",
+        "android_client_info": {
+          "package_name": "com.llavero.llavero_emociones"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDM2kSZR-GQbuqI2yO2XQAugwQrD4yVqNY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:645897498200:android:f1c92cb3993896a740242d",
+        "android_client_info": {
+          "package_name": "com.sos.sos_alertas"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDM2kSZR-GQbuqI2yO2XQAugwQrD4yVqNY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

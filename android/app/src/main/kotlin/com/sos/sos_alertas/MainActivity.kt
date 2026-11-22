@@ -28,8 +28,7 @@ class MainActivity : FlutterActivity() {
     private val sppUuid: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
     private val main = Handler(Looper.getMainLooper())
 
-    @Volatile private var socket: BluetoothSocket? = null
-    @Volatile private var salida: OutputStream? = null
+    private val escucha: (String) -> Unit = { t -> main.post { sink?.success(t) } }
     private var sink: EventChannel.EventSink? = null
     private var permisoPendiente: MethodChannel.Result? = null
     private var permisoEnvioPendiente: MethodChannel.Result? = null
@@ -44,11 +43,8 @@ class MainActivity : FlutterActivity() {
                 (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED &&
                         checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED)
 
-    private fun cerrar() {
-        try { socket?.close() } catch (_: Exception) {}
-        socket = null
-        salida = null
-    }
+    private fun cerrar() { /* la conexion vive en SosBt; "desconectar" la cierra */ }
+
 
     private fun pedirPermiso(result: MethodChannel.Result) {
         if (tienePermiso()) {
@@ -138,54 +134,21 @@ class MainActivity : FlutterActivity() {
 
     private fun conectar(direccion: String, result: MethodChannel.Result) {
         Thread {
-            var s: BluetoothSocket? = null
-            try {
-                val ad = adaptador() ?: throw Exception("Este celular no tiene Bluetooth")
-                try { ad.cancelDiscovery() } catch (_: SecurityException) {}
-                cerrar()
-                s = ad.getRemoteDevice(direccion).createRfcommSocketToServiceRecord(sppUuid)
-                s.connect()
-            } catch (e: Exception) {
-                try { s?.close() } catch (_: Exception) {}
-                main.post { result.error("conexion", e.message ?: "fallo la conexion", null) }
-                return@Thread
-            }
-            val sock = s!!
-            socket = sock
-            salida = sock.outputStream
-            main.post { result.success(true) }
-            leer(sock)
+            val err = SosBt.conectar(this, direccion)
+            main.post { if (err == null) result.success(true) else result.error("conexion", err, null) }
         }.start()
     }
 
-    private fun leer(s: BluetoothSocket) {
-        val buf = ByteArray(256)
-        val linea = StringBuilder()
-        try {
-            val entrada = s.inputStream
-            while (true) {
-                val n = entrada.read(buf)
-                if (n < 0) break
-                for (i in 0 until n) {
-                    val c = buf[i].toInt().toChar()
-                    if (c == '\n') {
-                        val t = linea.toString().trim()
-                        linea.setLength(0)
-                        if (t.isNotEmpty()) main.post { sink?.success(t) }
-                    } else {
-                        linea.append(c)
-                    }
-                }
-            }
-        } catch (_: Exception) {
-        }
-        if (socket === s) {
-            cerrar()
-            main.post { sink?.success("#DESCONECTADO") }
-        }
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        SosBt.appViva = false
+        SosBt.escuchas.remove(escucha)
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        SosBt.appViva = true
+        SosBt.escuchas.remove(escucha)
+        SosBt.escuchas.add(escucha)
         super.configureFlutterEngine(flutterEngine)
 
         EventChannel(flutterEngine.dartExecutor.binaryMessenger, canalEventos).setStreamHandler(
@@ -263,21 +226,11 @@ class MainActivity : FlutterActivity() {
                 }
                 "enviar" -> {
                     val texto = call.argument<String>("texto") ?: ""
-                    val o = salida
-                    if (o == null) {
-                        result.success(false)
-                    } else {
-                        try {
-                            o.write(texto.toByteArray())
-                            o.flush()
-                            result.success(true)
-                        } catch (e: Exception) {
-                            result.success(false)
-                        }
-                    }
+                    result.success(SosBt.enviar(texto))
+
                 }
                 "desconectar" -> {
-                    cerrar()
+                    SosBt.cerrar()
                     result.success(true)
                 }
                 "ajustes" -> {

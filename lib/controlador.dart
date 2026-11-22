@@ -57,6 +57,7 @@ class Controlador extends ChangeNotifier {
   bool _ocupado = false;
   bool _arrancado = false;
   bool _refrescando = false;
+  bool _quiereConexion = false; // solo reconecta si tu conectaste y no desconectaste
 
   List<Contacto> get activos => contactos.where((c) => c.activo).toList();
 
@@ -75,7 +76,7 @@ class Controlador extends ChangeNotifier {
       } catch (_) {}
     }
     if (contactos.isEmpty) contactos = Contacto.predeterminados();
-    if (ultimaDireccion != null) estadoBt = 'Buscando tu botón...';
+    if (ultimaDireccion != null) estadoBt = 'Toca Buscar dispositivos y elige tu boton';
     cargado = true;
     notifyListeners();
     if (consentimiento) _arrancar();
@@ -531,6 +532,7 @@ class Controlador extends ChangeNotifier {
       ultimaDireccion = direccion;
       ultimoNombre = nombre;
       nombreConectado = nombre;
+      _quiereConexion = true;
       final p = await SharedPreferences.getInstance();
       p.setString('btDireccion', direccion);
       p.setString('btNombre', nombre);
@@ -547,7 +549,7 @@ class Controlador extends ChangeNotifier {
 
   Future<void> _reconectar() async {
     if (conectado || _ocupado) return;
-    final d = ultimaDireccion;
+    final d = _quiereConexion ? ultimaDireccion : null;
     if (d == null) return;
     await conectarA(d, ultimoNombre ?? 'Botón SOS');
   }
@@ -573,6 +575,7 @@ class Controlador extends ChangeNotifier {
   }
 
   Future<void> desconectar() async {
+    _quiereConexion = false;
     try {
       if (kIsWeb) {
         await serialWeb.cerrar();

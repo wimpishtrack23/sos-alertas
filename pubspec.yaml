@@ -2,7 +2,7 @@ name: llavero_emociones
 description: "A new Flutter project."
 publish_to: none
 
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   sdk: ^3.13.1
@@ -33,4 +33,6 @@ flutter_launcher_icons:
   ios: false
   web:
     generate: true
-  image_path: "assets/icono.png"
+  image_path: "assets/icono/icono.png"
+  adaptive_icon_background: "assets/icono/fondo.png"
+  adaptive_icon_foreground: "assets/icono/frente.png"

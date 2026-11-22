@@ -14,7 +14,7 @@ plugins {
 }
 
 android {
-    namespace = "com.llavero.llavero_emociones"
+    namespace = "com.sos.sos_alertas"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 

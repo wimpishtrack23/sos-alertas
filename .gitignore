@@ -53,3 +53,5 @@ app.*.map.json
 key.properties
 .env
 *.apk
+
+*.bak

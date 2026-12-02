@@ -39,6 +39,29 @@ class DispositivoTab extends StatelessWidget {
                 : null,
           ),
         ),
+        if (!kIsWeb) ...[
+          const SizedBox(height: 12),
+          Card(
+            child: Column(children: [
+              SwitchListTile(
+                secondary: const Icon(Icons.bluetooth_searching),
+                title: const Text('Buscar el llavero siempre', style: TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Text(
+                    'Se conecta solo en cuanto lo enciendes, también con la app cerrada. Apágalo para pausar la búsqueda.',
+                    style: const TextStyle(fontSize: 12)),
+                value: ctrl.buscarSiempre,
+                onChanged: ctrl.ultimaDireccion == null && !ctrl.buscarSiempre ? null : ctrl.buscarAuto,
+              ),
+              ListTile(
+                leading: Icon(Icons.bluetooth, color: ctrl.btEncendido ? verdeOk : Colors.grey),
+                title: Text(ctrl.btEncendido ? 'Bluetooth del celular: encendido' : 'Bluetooth del celular: apagado'),
+                trailing: ctrl.btEncendido
+                    ? TextButton(onPressed: ctrl.abrirAjustesBt, child: const Text('Apagar'))
+                    : FilledButton(onPressed: ctrl.encenderBluetooth, child: const Text('Encender')),
+              ),
+            ]),
+          ),
+        ],
         const SizedBox(height: 12),
         SizedBox(
           height: 52,

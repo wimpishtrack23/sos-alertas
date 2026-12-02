@@ -33,6 +33,7 @@ class MainActivity : FlutterActivity() {
     private var permisoPendiente: MethodChannel.Result? = null
     private var permisoEnvioPendiente: MethodChannel.Result? = null
     private var contactoPendiente: MethodChannel.Result? = null
+    private var encenderPendiente: MethodChannel.Result? = null
 
     private fun adaptador(): BluetoothAdapter? =
         (getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
@@ -96,6 +97,11 @@ class MainActivity : FlutterActivity() {
     // Resultado del selector de contactos del celular (no necesita permiso de contactos)
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 92) {
+            encenderPendiente?.success(resultCode == android.app.Activity.RESULT_OK || adaptador()?.isEnabled == true)
+            encenderPendiente = null
+            return
+        }
         if (requestCode != 91) return
         val r = contactoPendiente ?: return
         contactoPendiente = null
@@ -208,6 +214,21 @@ class MainActivity : FlutterActivity() {
                 "detenerServicio" -> {
                     stopService(Intent(this, SosServicio::class.java))
                     result.success(true)
+                }
+                "encenderBt" -> {
+                    if (adaptador()?.isEnabled == true) {
+                        result.success(true)
+                    } else if (encenderPendiente != null) {
+                        result.error("ocupado", "Ya hay una solicitud en curso", null)
+                    } else {
+                        encenderPendiente = result
+                        try {
+                            startActivityForResult(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE), 92)
+                        } catch (e: Exception) {
+                            encenderPendiente = null
+                            result.error("bt", e.message ?: "no se pudo pedir encender el Bluetooth", null)
+                        }
+                    }
                 }
                 "encendido" -> result.success(adaptador()?.isEnabled == true)
                 "emparejados" -> {

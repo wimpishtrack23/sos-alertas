@@ -106,7 +106,9 @@ class SosServicio : Service() {
         hilo = Thread {
             while (!Thread.currentThread().isInterrupted) {
                 try {
-                    if (!SosBt.appViva && !SosBt.conectado() && puedeBt()) {
+                    val auto = prefs().getBoolean("flutter.btAuto", true)
+                    if (auto && !SosBt.appViva && !SosBt.conectado() && puedeBt() &&
+                        getSystemService(android.bluetooth.BluetoothManager::class.java).adapter?.isEnabled == true) {
                         val dir = prefs().getString("flutter.btDireccion", null)
                         if (dir != null) {
                             val err = SosBt.conectar(this, dir)

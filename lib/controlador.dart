@@ -57,7 +57,8 @@ class Controlador extends ChangeNotifier {
   bool _ocupado = false;
   bool _arrancado = false;
   bool _refrescando = false;
-  bool _quiereConexion = false; // solo reconecta si tu conectaste y no desconectaste
+  bool _quiereConexion = false; // busca el llavero solo si esta activada la búsqueda automática
+  bool get buscarSiempre => _quiereConexion;
 
   List<Contacto> get activos => contactos.where((c) => c.activo).toList();
 
@@ -67,6 +68,8 @@ class Controlador extends ChangeNotifier {
     simulacro = p.getBool('simulacro') ?? true;
     ultimaDireccion = p.getString('btDireccion');
     ultimoNombre = p.getString('btNombre');
+    // Búsqueda automática: activa por defecto en cuanto ya hay un llavero guardado.
+    _quiereConexion = ultimaDireccion != null && (p.getBool('btAuto') ?? true);
     final js = p.getString('contactos');
     if (js != null) {
       try {
@@ -76,7 +79,9 @@ class Controlador extends ChangeNotifier {
       } catch (_) {}
     }
     if (contactos.isEmpty) contactos = Contacto.predeterminados();
-    if (ultimaDireccion != null) estadoBt = 'Toca Buscar dispositivos y elige tu boton';
+    if (ultimaDireccion != null) {
+      estadoBt = _quiereConexion ? 'Buscando el llavero...' : 'Búsqueda en pausa';
+    }
     cargado = true;
     notifyListeners();
     if (consentimiento) _arrancar();
@@ -534,6 +539,7 @@ class Controlador extends ChangeNotifier {
       nombreConectado = nombre;
       _quiereConexion = true;
       final p = await SharedPreferences.getInstance();
+      p.setBool('btAuto', true);
       p.setString('btDireccion', direccion);
       p.setString('btNombre', nombre);
       _estado('Botón conectado', con: true);
@@ -552,6 +558,10 @@ class Controlador extends ChangeNotifier {
     final d = _quiereConexion ? ultimaDireccion : null;
     if (d == null) return;
     await conectarA(d, ultimoNombre ?? 'Botón SOS');
+    if (!conectado && _quiereConexion) {
+      estadoBt = btEncendido ? 'Buscando el llavero (¿está encendido y cerca?)...' : 'Bluetooth apagado: enciéndelo para buscar el llavero';
+      notifyListeners();
+    }
   }
 
   /// SOLO WEB: conecta con el puerto COM Bluetooth que crea Windows al emparejar el botón.
@@ -574,8 +584,53 @@ class Controlador extends ChangeNotifier {
     }
   }
 
+  /// Activa o pausa la búsqueda automática del llavero (no apaga el Bluetooth del celular).
+  Future<void> buscarAuto(bool activa) async {
+    if (activa && ultimaDireccion == null) {
+      _estado('Primero conecta tu llavero una vez desde "Buscar dispositivos"');
+      return;
+    }
+    _quiereConexion = activa;
+    (await SharedPreferences.getInstance()).setBool('btAuto', activa);
+    if (activa) {
+      _estado('Buscando el llavero...');
+      _reconectar();
+    } else {
+      await _cerrarConexion();
+      _estado('Búsqueda en pausa', con: false);
+    }
+  }
+
+  Future<void> _cerrarConexion() async {
+    try {
+      if (kIsWeb) {
+        await serialWeb.cerrar();
+      } else {
+        await _canal.invokeMethod('desconectar');
+      }
+    } catch (_) {}
+  }
+
+  /// Pide prender el Bluetooth (Android muestra un aviso y tú aceptas con un toque).
+  Future<void> encenderBluetooth() async {
+    try {
+      final ok = await _canal.invokeMethod<bool>('encenderBt') ?? false;
+      btEncendido = ok;
+      if (ok) {
+        _estado(_quiereConexion ? 'Bluetooth encendido, buscando el llavero...' : 'Bluetooth encendido');
+        _reconectar();
+      } else {
+        _estado('Bluetooth sigue apagado');
+      }
+    } on PlatformException catch (e) {
+      _estado('No se pudo encender el Bluetooth: ${e.message ?? e.code}');
+    }
+    notifyListeners();
+  }
+
   Future<void> desconectar() async {
     _quiereConexion = false;
+    (await SharedPreferences.getInstance()).setBool('btAuto', false);
     try {
       if (kIsWeb) {
         await serialWeb.cerrar();

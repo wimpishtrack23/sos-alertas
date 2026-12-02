@@ -537,7 +537,7 @@ class Controlador extends ChangeNotifier {
       p.setString('btDireccion', direccion);
       p.setString('btNombre', nombre);
       _estado('Botón conectado', con: true);
-      await _enviar('R');
+      await _enviar('S');
     } on PlatformException catch (e) {
       _estado('No se pudo conectar: ${e.message ?? e.code} (¿está encendido y cerca?)');
     } catch (e) {
@@ -566,7 +566,7 @@ class Controlador extends ChangeNotifier {
       );
       nombreConectado = 'Botón SOS (puerto COM)';
       _estado('Botón conectado', con: true);
-      await _enviar('R');
+      await _enviar('S');
     } catch (e) {
       _estado('No se pudo conectar: $e');
     } finally {
